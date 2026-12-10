@@ -1,6 +1,12 @@
 {
-    "T1-2-2-command": { },
-    "T1-2-3-command": { },
-    "T1-2-4-command": { },
-    "T2-1-command": { }
+    "T1-2-2-command": {
+        "command": "semgrep scan --config T1/semgrep-rules.yaml T1/src/ --metrics=off --json --quiet -o T1/semgrep-output.json"
+    },
+    "T1-2-3-command": {
+        "command": "syft dir:.venv -o cyclonedx-json=T1/sbom.json"
+    },
+    "T1-2-4-command": {
+        "command": "trivy sbom T1/sbom.json --format json --output T1/trivy-output.json"
+    },
+    "T2-1-command": {}
 }

@@ -1,0 +1,126 @@
+rules:
+  - id: 260501116_API_CWE-307
+    languages: [python]
+    severity: WARNING
+    message: "POST /login endpoint is missing the @rate_limiting decorator (CWE-307)."
+    metadata:
+      CWE: "CWE-307"
+      student_id: "260501116"
+    patterns:
+      - pattern: |
+          @$APP.post("/login")
+          def $FUNC(...):
+            ...
+      - pattern-not: |
+          @$APP.post("/login")
+          @rate_limiting
+          def $FUNC(...):
+            ...
+      - pattern-not: |
+          @rate_limiting
+          @$APP.post("/login")
+          def $FUNC(...):
+            ...
+
+  - id: 260501116_API_CWE-639
+    languages: [python]
+    severity: ERROR
+    message: "GET /events/<event_id> may expose private unpublished events without checking ownership (CWE-639)."
+    metadata:
+      CWE: "CWE-639"
+      student_id: "260501116"
+    patterns:
+      - pattern: |
+          @$APP.get("/events/<int:event_id>")
+          def $FUNC($EVENT_ID):
+            ...
+      - pattern-not: |
+          @$APP.get("/events/<int:event_id>")
+          def $FUNC($EVENT_ID):
+            ...
+            if not $EVENT.published:
+              ...
+              if ... != $EVENT.organizer_id:
+                ...
+
+  - id: 260501116_API_CWE-862
+    languages: [python]
+    severity: ERROR
+    message: "POST /events endpoint is missing the @admin_required decorator (CWE-862)."
+    metadata:
+      CWE: "CWE-862"
+      student_id: "260501116"
+    patterns:
+      - pattern: |
+          @$APP.post("/events")
+          def $FUNC(...):
+            ...
+      - pattern-not: |
+          @$APP.post("/events")
+          @admin_required
+          def $FUNC(...):
+            ...
+      - pattern-not: |
+          @admin_required
+          @$APP.post("/events")
+          def $FUNC(...):
+            ...
+
+  - id: 260501116_Body_CWE-94
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: "Untrusted external input from request.form() or request.get_json() reaches eval() inside POST /login (CWE-94)."
+    metadata:
+      CWE: "CWE-94"
+      student_id: "260501116"
+    pattern-sources:
+      - pattern: request.form(...)
+      - pattern: request.form
+      - pattern: request.get_json(...)
+    pattern-sinks:
+      - pattern: eval(...)
+    pattern-inside: |
+      @$APP.post("/login")
+      ...
+      def $FUNC(...):
+        ...
+
+  - id: 260501116_Body_CWE-89
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: "Untrusted ticket_id input used to construct SQL query via execute() inside GET /tickets/<ticket_id> (CWE-89)."
+    metadata:
+      CWE: "CWE-89"
+      student_id: "260501116"
+    pattern-sources:
+      - pattern: |
+          @$APP.get("/tickets/<int:ticket_id>")
+          def $FUNC($TICKET_ID):
+            ...
+    pattern-sinks:
+      - pattern: $CURSOR.execute(...)
+    pattern-inside: |
+      @$APP.get("/tickets/<int:ticket_id>")
+      ...
+      def $FUNC($TICKET_ID):
+        ...
+
+  - id: 260501116_Body_CWE-94_register
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: "Taint flow from input() to eval() detected in POST /register (CWE-94)."
+    metadata:
+      CWE: "CWE-94"
+      student_id: "260501116"
+    pattern-sources:
+      - pattern: input(...)
+    pattern-sinks:
+      - pattern: eval(...)
+    pattern-inside: |
+      @$APP.post("/register")
+      ...
+      def $FUNC(...):
+        ...

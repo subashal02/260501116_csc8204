@@ -1,0 +1,87 @@
+@startuml misusecase
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #2B2D42
+  FontColor #1D1E2C
+}
+
+skinparam usecase {
+  BackgroundColor #EDF2F4
+  BorderColor #2B2D42
+  FontColor #1D1E2C
+  BackgroundColor<<Misuse>> #2B2D42
+  BorderColor<<Misuse>> #D90429
+  FontColor<<Misuse>> #FFFFFF
+  BackgroundColor<<Mitigation>> #D8F3DC
+  BorderColor<<Mitigation>> #2D6A4F
+  FontColor<<Mitigation>> #1B4332
+}
+
+actor "Attendee" as Attendee
+actor "Organizer" as Organizer
+actor "External Attacker" as Attacker #D90429
+actor "Malicious Insider /\nRogue Attendee" as RogueUser #D90429
+
+rectangle "Event Ticket Booking System" {
+  ' Legitimate Use Cases
+  usecase "Register & Login" as UC_Auth
+  usecase "Browse & View Events" as UC_ViewEvents
+  usecase "Create & Publish Events\n/ Add Promo Codes" as UC_ManageEvents
+  usecase "Purchase Ticket\n(with Promo Code)" as UC_Purchase
+  usecase "View & Transfer Ticket" as UC_TicketOps
+
+  ' Misuse Cases (linked to DFD STRIDE threats)
+  usecase "Credential Stuffing &\nBrute-Force Flood\n(STRIDE: S / D)" as MC_BruteForce <<Misuse>>
+  usecase "Role Escalation via\nRegistration Payload\n(STRIDE: E)" as MC_RoleEsc <<Misuse>>
+  usecase "Unauthorised Event Creation\nor Draft IDOR Exposure\n(STRIDE: E / I)" as MC_EventIDOR <<Misuse>>
+  usecase "Double-Booking Race Condition\n& Price/Promo Tampering\n(STRIDE: T)" as MC_RacePromo <<Misuse>>
+  usecase "IDOR Ticket Theft &\nUnauthorised Transfer\n(STRIDE: I / T)" as MC_TicketIDOR <<Misuse>>
+  usecase "Session Token Replay\nAfter Logout\n(STRIDE: I)" as MC_SessionReplay <<Misuse>>
+
+  ' Security Mitigations
+  usecase "Rate Limiting on /login &\nPBKDF2 Password Hashing" as MIT_Auth <<Mitigation>>
+  usecase "Strict Pydantic Schema &\nHardcoded Attendee Role" as MIT_Role <<Mitigation>>
+  usecase "Role-Based Access Control\n(@admin_required & Owner Check)" as MIT_RBAC <<Mitigation>>
+  usecase "Atomic Seat Reservation &\nServer-Side Price Calculation" as MIT_Atomic <<Mitigation>>
+  usecase "Server-Side Ownership Check\n& Session Token Invalidation" as MIT_Session <<Mitigation>>
+}
+
+' Legitimate Actor Associations
+Attendee --> UC_Auth
+Attendee --> UC_ViewEvents
+Attendee --> UC_Purchase
+Attendee --> UC_TicketOps
+
+Organizer --> UC_Auth
+Organizer --> UC_ManageEvents
+
+' Threat Actor Associations
+Attacker --> MC_BruteForce
+Attacker --> MC_RoleEsc
+Attacker --> MC_SessionReplay
+RogueUser --> MC_EventIDOR
+RogueUser --> MC_RacePromo
+RogueUser --> MC_TicketIDOR
+
+' <<threatens>> Relationships
+MC_BruteForce ..> UC_Auth : <<threatens>>
+MC_RoleEsc ..> UC_Auth : <<threatens>>
+MC_SessionReplay ..> UC_Auth : <<threatens>>
+MC_EventIDOR ..> UC_ViewEvents : <<threatens>>
+MC_EventIDOR ..> UC_ManageEvents : <<threatens>>
+MC_RacePromo ..> UC_Purchase : <<threatens>>
+MC_TicketIDOR ..> UC_TicketOps : <<threatens>>
+
+' <<mitigates>> Relationships
+MIT_Auth ..> MC_BruteForce : <<mitigates>>
+MIT_Role ..> MC_RoleEsc : <<mitigates>>
+MIT_RBAC ..> MC_EventIDOR : <<mitigates>>
+MIT_Atomic ..> MC_RacePromo : <<mitigates>>
+MIT_Session ..> MC_TicketIDOR : <<mitigates>>
+MIT_Session ..> MC_SessionReplay : <<mitigates>>
+
+@enduml
